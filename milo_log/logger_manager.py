@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
-from error_types import ErrorCode, ERROR_CONFIGS
+from .error_types import ErrorCode, ERROR_CONFIGS
 
 """
 Store / display the logs.
