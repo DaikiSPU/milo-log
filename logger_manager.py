@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from logging.handlers import RotatingFileHandler
+from error_types import ErrorCode, ERROR_CONFIGS
+
+"""
+Store / display the logs.
+This class should be initialized just once.
+"""
+class LoggerManager:
+    def __init__(self, log_dir: str) -> None:
+        self._log_dir = Path(log_dir)
+        self._log_dir.mkdir(parents=True, exist_ok=True)
+        self._loggers: dict[str, Logger] = {}
+
+        logging.setLoggerClass(Logger)
+
+    """
+    Set logger into a file or display in a console.
+    """
+    def set_logger(
+            self, 
+            name: str, 
+            level: int = logging.INFO, 
+            max_bytes: int = 10 * 1024 * 1024,
+            backup_count: int = 5,
+            console_output: bool = True
+    ) -> None:
+        if name in self._loggers:
+            self._loggers[name].error("Logger already registered.")
+            raise ValueError(f"Logger already registered: {name}")
+        logger = logging.getLogger(name)
+        logger.setLevel(level)
+        logger.propagate = False
+        formatter = logging.Formatter(
+            "%(asctime)s [%(levelname)s] [%(name)s] %(message)s"
+        )
+
+        # configure file
+        file_handler = RotatingFileHandler(
+            self._log_dir / f"{name}.log",
+            maxBytes=max_bytes,
+            backupCount=backup_count,
+            encoding="utf-8"
+        )
+        file_handler.setLevel(level)
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+
+        # configure console
+        if console_output:
+            console = logging.StreamHandler()
+            console.setLevel(level)
+            console.setFormatter(formatter)
+            logger.addHandler(console)
+
+        # set a logger into loggers.
+        self._loggers[name] = logger
+
+    """
+    Get logger to create logs.
+    """
+    def get_logger(self, name: str) -> Logger | None:
+        return self._loggers.get(name, None)
+
+class Logger(logging.Logger):
+    def report(self, code: ErrorCode, message: str) -> None:
+        config = ERROR_CONFIGS.get(code, None)
+        if config is None:
+            raise ValueError("report error")
+
+        self.log(config.level, "[%s] %s", code.value, message)
+
+        if config.notify_user:
+            print("send an message to a user.")
+
+
+
+        
