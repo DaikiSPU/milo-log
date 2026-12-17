@@ -16,8 +16,6 @@ class LoggerManager:
         self._loggers: dict[str, Logger] = {}
         self._error_configs = error_configs
 
-        logging.setLoggerClass(Logger)
-
     """
     Set logger into a file or display in a console.
     """
@@ -32,7 +30,11 @@ class LoggerManager:
         if name in self._loggers:
             self._loggers[name].error("Logger already registered.")
             raise ValueError(f"Logger already registered: {name}")
-        logger = logging.getLogger(name)
+        logger = Logger(name)
+        if not isinstance(logger, Logger):
+            raise TypeError(f"Invalid logger type: {name}")
+
+        logger.set_error_configs(self._error_configs)
         logger.setLevel(level)
         logger.propagate = False
         formatter = logging.Formatter(
@@ -82,7 +84,7 @@ class Logger(logging.Logger):
         self.log(config.level, "[%s] %s", code.value, message)
 
         if config.notify_user:
-            print("send an message to a user.")
+            print(config.message)
 
 
 
