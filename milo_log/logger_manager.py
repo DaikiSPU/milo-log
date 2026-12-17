@@ -1,19 +1,20 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from logging.handlers import RotatingFileHandler
-from .error_types import ErrorCode, ERROR_CONFIGS
+from pathlib import Path
+from .error_types import ErrorCode, ErrorConfig
 
 """
 Store / display the logs.
 This class should be initialized just once.
 """
 class LoggerManager:
-    def __init__(self, log_dir: str) -> None:
+    def __init__(self, log_dir: str, error_configs: dict[ErrorCode, ErrorConfig]) -> None:
         self._log_dir = Path(log_dir)
         self._log_dir.mkdir(parents=True, exist_ok=True)
         self._loggers: dict[str, Logger] = {}
+        self._error_configs = error_configs
 
         logging.setLoggerClass(Logger)
 
@@ -66,10 +67,17 @@ class LoggerManager:
         return self._loggers.get(name, None)
 
 class Logger(logging.Logger):
+    def set_error_configs(
+        self,
+        error_configs: dict[ErrorCode, ErrorConfig]
+    ) -> None:
+        self._error_configs = error_configs
+
     def report(self, code: ErrorCode, message: str) -> None:
-        config = ERROR_CONFIGS.get(code, None)
+        config = self._error_configs.get(code)
         if config is None:
-            raise ValueError("report error")
+            self.error("[%s] %s", code.value, message)
+            return
 
         self.log(config.level, "[%s] %s", code.value, message)
 
